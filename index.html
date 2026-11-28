@@ -10,7 +10,10 @@
   html, body { width:100%; height:100%; background:var(--bg); color:var(--text);
     font-family:"Segoe UI", Roboto, Arial, sans-serif; overflow:hidden; }
   .wrap { width:100%; height:100%; padding:4vh 4vw; display:grid;
-    grid-template-columns:1fr 1fr; grid-template-rows:auto 1fr auto; gap:3vh 3vw; }
+    grid-template-columns:1fr 1fr; grid-template-rows:auto auto 1fr auto; gap:3vh 3vw; }
+  #jul { grid-column:1 / 3; text-align:center; font-size:4vh; color:var(--muted); }
+  #jul b { color:var(--text); font-weight:600; }
+  #sol { font-size:3.4vh; color:var(--accent); margin-top:1.5vh; }
   #halsning { grid-column:1 / 3; text-align:center; font-size:6vh; font-weight:300; color:var(--accent); }
   .card { background:var(--card); border-radius:2vh; padding:4vh 3vw; display:flex;
     flex-direction:column; justify-content:center; }
@@ -37,6 +40,7 @@
 <body>
 <div class="wrap">
   <div id="halsning">Hej Alice och Olivia! 👋</div>
+  <div id="jul"></div>
   <div class="card clock">
     <div><span id="tid">--:--</span><span id="sek">:--</span></div>
     <div id="datum"></div>
@@ -47,6 +51,7 @@
     <div id="temp">--°</div>
     <div id="desc"></div>
     <div id="extra"></div>
+    <div id="sol"></div>
   </div>
   <div class="forecast" id="prognos"></div>
 </div>
@@ -78,8 +83,25 @@ function vader(k){ return WMO[k] || ["❔","Okänt"]; }
 var pos = null;
 
 // ===== Klocka =====
+function veckonr(d){
+  var t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  var dag = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - dag);
+  var start = new Date(Date.UTC(t.getUTCFullYear(),0,1));
+  return Math.ceil(((t - start) / 86400000 + 1) / 7);
+}
+function julnedrakning(n){
+  var idag = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+  var jul = new Date(n.getFullYear(), 11, 24);
+  if (idag > jul) jul = new Date(n.getFullYear()+1, 11, 24);
+  var dagar = Math.round((jul - idag) / 86400000);
+  if (dagar === 0) return "🎄 God jul! 🎄";
+  if (dagar === 1) return "🎄 <b>1 dag</b> kvar till julafton!";
+  return "🎄 <b>"+dagar+" dagar</b> kvar till julafton";
+}
 function tick(){
   var n = new Date();
+  document.getElementById("jul").innerHTML = julnedrakning(n);
   var p = function(x){ return (x<10?"0":"")+x; };
   document.getElementById("tid").textContent = p(n.getHours())+":"+p(n.getMinutes());
   document.getElementById("sek").textContent = ":"+p(n.getSeconds());
@@ -87,7 +109,7 @@ function tick(){
   var hals = h<5 ? "God natt" : h<10 ? "God morgon" : h<18 ? "Hej" : "God kväll";
   document.getElementById("halsning").textContent = hals+" Alice och Olivia! 👋";
   document.getElementById("datum").textContent =
-    n.toLocaleDateString("sv-SE",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+    n.toLocaleDateString("sv-SE",{weekday:"long",day:"numeric",month:"long",year:"numeric"}) + " · vecka " + veckonr(n);
 }
 setInterval(tick,1000); tick();
 
@@ -111,7 +133,7 @@ function uppdateraVader(){
   hittaStad().then(function(p){
     var url = "https://api.open-meteo.com/v1/forecast?latitude="+p.lat+"&longitude="+p.lon+
       "&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m"+
-      "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum"+
+      "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,sunrise,sunset"+
       "&wind_speed_unit=ms&timezone=auto&forecast_days=5";
     return hamtaJson(url).then(function(d){ visa(p, d); });
   }).then(function(){
@@ -132,6 +154,9 @@ function visa(p, d){
   document.getElementById("extra").textContent =
     "Känns som "+Math.round(c.apparent_temperature)+"°  ·  Vind "+Math.round(c.wind_speed_10m)+
     " m/s  ·  Luftfuktighet "+c.relative_humidity_2m+" %";
+
+  document.getElementById("sol").textContent =
+    "🌅 "+d.daily.sunrise[0].slice(11,16)+"    🌇 "+d.daily.sunset[0].slice(11,16);
 
   var html = "";
   for (var i=0;i<d.daily.time.length;i++){
