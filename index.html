@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>TV-dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#0b1220; --card:#16203a; --text:#f2f5fb; --muted:#9fb0d0; --accent:#5cb8ff; }
+  * { box-sizing:border-box; margin:0; }
+  html, body { width:100%; height:100%; background:var(--bg); color:var(--text);
+    font-family:"Segoe UI", Roboto, Arial, sans-serif; overflow:hidden; }
+  .wrap { width:100%; height:100%; padding:4vh 4vw; display:grid;
+    grid-template-columns:1fr 1fr; grid-template-rows:1fr auto; gap:3vh 3vw; }
+  .card { background:var(--card); border-radius:2vh; padding:4vh 3vw; display:flex;
+    flex-direction:column; justify-content:center; }
+  .clock { text-align:center; }
+  #tid { font-size:18vh; font-weight:300; letter-spacing:.02em; line-height:1; }
+  #sek { font-size:6vh; color:var(--muted); }
+  #datum { font-size:5vh; color:var(--accent); margin-top:2vh; text-transform:capitalize; }
+  .now { text-align:center; }
+  #stad { font-size:4vh; color:var(--muted); }
+  #ikon { font-size:16vh; line-height:1.1; }
+  #temp { font-size:14vh; font-weight:300; line-height:1; }
+  #desc { font-size:4.5vh; margin-top:1vh; }
+  #extra { font-size:3.4vh; color:var(--muted); margin-top:2vh; }
+  .forecast { grid-column:1 / 3; display:grid; grid-template-columns:repeat(5,1fr); gap:2vw; }
+  .day { background:var(--card); border-radius:2vh; padding:2.5vh 1vw; text-align:center; }
+  .day .d { font-size:3.4vh; color:var(--accent); text-transform:capitalize; }
+  .day .i { font-size:7vh; margin:.5vh 0; }
+  .day .t { font-size:3.6vh; }
+  .day .t span { color:var(--muted); }
+  .day .r { font-size:2.6vh; color:var(--muted); }
+  #status { position:fixed; right:1.5vw; bottom:1vh; font-size:2vh; color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card clock">
+    <div><span id="tid">--:--</span><span id="sek">:--</span></div>
+    <div id="datum"></div>
+  </div>
+  <div class="card now">
+    <div id="stad">Laddar…</div>
+    <div id="ikon"></div>
+    <div id="temp">--°</div>
+    <div id="desc"></div>
+    <div id="extra"></div>
+  </div>
+  <div class="forecast" id="prognos"></div>
+</div>
+<div id="status"></div>
+
+<script>
+// ===== Inställningar =====
+// Stad kan ändras här eller via adressen: tv-dashboard.html?stad=Göteborg
+var STANDARD_STAD = "Örebro";
+var UPPDATERA_MIN = 15;
+
+var params = new URLSearchParams(location.search);
+var STAD = params.get("stad") || STANDARD_STAD;
+
+// Väderkoder (WMO) -> ikon och text
+var WMO = {
+  0:["☀️","Klart"],1:["🌤️","Mestadels klart"],2:["⛅","Halvklart"],3:["☁️","Mulet"],
+  45:["🌫️","Dimma"],48:["🌫️","Rimfrost-dimma"],
+  51:["🌦️","Lätt duggregn"],53:["🌦️","Duggregn"],55:["🌧️","Kraftigt duggregn"],
+  61:["🌧️","Lätt regn"],63:["🌧️","Regn"],65:["🌧️","Kraftigt regn"],
+  66:["🌧️","Underkylt regn"],67:["🌧️","Underkylt regn"],
+  71:["🌨️","Lätt snöfall"],73:["🌨️","Snöfall"],75:["❄️","Kraftigt snöfall"],77:["🌨️","Snökorn"],
+  80:["🌦️","Lätta skurar"],81:["🌧️","Skurar"],82:["⛈️","Kraftiga skurar"],
+  85:["🌨️","Snöbyar"],86:["❄️","Kraftiga snöbyar"],
+  95:["⛈️","Åska"],96:["⛈️","Åska med hagel"],99:["⛈️","Åska med hagel"]
+};
+function vader(k){ return WMO[k] || ["❔","Okänt"]; }
+
+var pos = null;
+
+// ===== Klocka =====
+function tick(){
+  var n = new Date();
+  var p = function(x){ return (x<10?"0":"")+x; };
+  document.getElementById("tid").textContent = p(n.getHours())+":"+p(n.getMinutes());
+  document.getElementById("sek").textContent = ":"+p(n.getSeconds());
+  document.getElementById("datum").textContent =
+    n.toLocaleDateString("sv-SE",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+}
+setInterval(tick,1000); tick();
+
+// ===== Väder (Open-Meteo, ingen nyckel krävs) =====
+function hamtaJson(url){
+  return fetch(url).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); });
+}
+
+function hittaStad(){
+  if (pos) return Promise.resolve(pos);
+  var url = "https://geocoding-api.open-meteo.com/v1/search?count=1&language=sv&name="+encodeURIComponent(STAD);
+  return hamtaJson(url).then(function(d){
+    if(!d.results || !d.results.length) throw new Error("Hittar inte staden "+STAD);
+    var r = d.results[0];
+    pos = {lat:r.latitude, lon:r.longitude, namn:r.name};
+    return pos;
+  });
+}
+
+function uppdateraVader(){
+  hittaStad().then(function(p){
+    var url = "https://api.open-meteo.com/v1/forecast?latitude="+p.lat+"&longitude="+p.lon+
+      "&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m"+
+      "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum"+
+      "&wind_speed_unit=ms&timezone=auto&forecast_days=5";
+    return hamtaJson(url).then(function(d){ visa(p, d); });
+  }).then(function(){
+    var n = new Date();
+    document.getElementById("status").textContent =
+      "Uppdaterad "+n.toLocaleTimeString("sv-SE",{hour:"2-digit",minute:"2-digit"});
+  }).catch(function(e){
+    document.getElementById("status").textContent = "Kunde inte hämta väder: "+e.message;
+  });
+}
+
+function visa(p, d){
+  var c = d.current, v = vader(c.weather_code);
+  document.getElementById("stad").textContent = p.namn;
+  document.getElementById("ikon").textContent = v[0];
+  document.getElementById("temp").textContent = Math.round(c.temperature_2m)+"°";
+  document.getElementById("desc").textContent = v[1];
+  document.getElementById("extra").textContent =
+    "Känns som "+Math.round(c.apparent_temperature)+"°  ·  Vind "+Math.round(c.wind_speed_10m)+
+    " m/s  ·  Luftfuktighet "+c.relative_humidity_2m+" %";
+
+  var html = "";
+  for (var i=0;i<d.daily.time.length;i++){
+    var dag = i===0 ? "Idag" :
+      new Date(d.daily.time[i]+"T12:00").toLocaleDateString("sv-SE",{weekday:"long"});
+    var w = vader(d.daily.weather_code[i]);
+    html += '<div class="day"><div class="d">'+dag+'</div><div class="i">'+w[0]+'</div>'+
+      '<div class="t">'+Math.round(d.daily.temperature_2m_max[i])+'° <span>'+
+      Math.round(d.daily.temperature_2m_min[i])+'°</span></div>'+
+      '<div class="r">'+d.daily.precipitation_sum[i].toFixed(1)+' mm</div></div>';
+  }
+  document.getElementById("prognos").innerHTML = html;
+}
+
+uppdateraVader();
+setInterval(uppdateraVader, UPPDATERA_MIN*60*1000);
+
+// Fjärrkontroll: OK/Enter uppdaterar direkt
+document.addEventListener("keydown", function(e){
+  if (e.keyCode===13) uppdateraVader();
+});
+</script>
+</body>
+</html>
