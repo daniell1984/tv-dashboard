@@ -10,7 +10,8 @@
   html, body { width:100%; height:100%; background:var(--bg); color:var(--text);
     font-family:"Segoe UI", Roboto, Arial, sans-serif; overflow:hidden; }
   .wrap { width:100%; height:100%; padding:4vh 4vw; display:grid;
-    grid-template-columns:1fr 1fr; grid-template-rows:1fr auto; gap:3vh 3vw; }
+    grid-template-columns:1fr 1fr; grid-template-rows:auto 1fr auto; gap:3vh 3vw; }
+  #halsning { grid-column:1 / 3; text-align:center; font-size:6vh; font-weight:300; color:var(--accent); }
   .card { background:var(--card); border-radius:2vh; padding:4vh 3vw; display:flex;
     flex-direction:column; justify-content:center; }
   .clock { text-align:center; }
@@ -35,6 +36,7 @@
 </head>
 <body>
 <div class="wrap">
+  <div id="halsning">Hej Alice och Olivia! 👋</div>
   <div class="card clock">
     <div><span id="tid">--:--</span><span id="sek">:--</span></div>
     <div id="datum"></div>
@@ -81,6 +83,9 @@ function tick(){
   var p = function(x){ return (x<10?"0":"")+x; };
   document.getElementById("tid").textContent = p(n.getHours())+":"+p(n.getMinutes());
   document.getElementById("sek").textContent = ":"+p(n.getSeconds());
+  var h = n.getHours();
+  var hals = h<5 ? "God natt" : h<10 ? "God morgon" : h<18 ? "Hej" : "God kväll";
+  document.getElementById("halsning").textContent = hals+" Alice och Olivia! 👋";
   document.getElementById("datum").textContent =
     n.toLocaleDateString("sv-SE",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
 }
