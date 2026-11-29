@@ -5,37 +5,41 @@
 <title>TV-dashboard</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-  :root { --u:1vh; --w:1vw; --bg:#0b1220; --card:#16203a; --text:#f2f5fb; --muted:#9fb0d0; --accent:#5cb8ff; }
+  :root { --u:1vh; --w:1vw; --bg:#0b1220; --card:#16203a; --text:#f2f5fb; --muted:#9fb0d0; --accent:#5cb8ff; --ok:#7be0a0; }
   * { box-sizing:border-box; margin:0; }
   html, body { width:100%; height:100%; background:var(--bg); color:var(--text);
     font-family:"Segoe UI", Roboto, Arial, sans-serif; overflow:hidden; }
   body { padding-top:var(--t,0px); }
-  .wrap { width:100%; min-height:100%; padding:calc(var(--u)*4) calc(var(--w)*4); display:grid;
-    grid-template-columns:1fr 1fr; grid-template-rows:auto auto 1fr auto; gap:calc(var(--u)*3) calc(var(--w)*3); }
-  #jul { grid-column:1 / 3; text-align:center; font-size:calc(var(--u)*4); color:var(--muted); }
+  .wrap { width:100%; min-height:100%; padding:calc(var(--u)*2) calc(var(--w)*4); display:grid;
+    grid-template-columns:1fr 1fr; grid-template-rows:auto auto 1fr auto auto; gap:calc(var(--u)*2.5) calc(var(--w)*3); }
+  .card { background:var(--card); border-radius:calc(var(--u)*2); padding:calc(var(--u)*2.5) calc(var(--w)*2.5);
+    display:flex; flex-direction:column; justify-content:center; }
+  #halsning { grid-column:1 / 3; text-align:center; font-size:calc(var(--u)*5); font-weight:300; color:var(--accent); }
+  #jul { grid-column:1 / 3; text-align:center; font-size:calc(var(--u)*3.4); color:var(--muted); }
   #jul b { color:var(--text); font-weight:600; }
-  #sol { font-size:calc(var(--u)*3.4); color:var(--accent); margin-top:calc(var(--u)*1.5); }
-  #halsning { grid-column:1 / 3; text-align:center; font-size:calc(var(--u)*6); font-weight:300; color:var(--accent); }
-  .card { background:var(--card); border-radius:calc(var(--u)*2); padding:calc(var(--u)*4) calc(var(--w)*3); display:flex;
-    flex-direction:column; justify-content:center; }
   .clock { text-align:center; }
-  #tid { font-size:calc(var(--u)*18); font-weight:300; letter-spacing:.02em; line-height:1; }
-  #sek { font-size:calc(var(--u)*6); color:var(--muted); }
-  #datum { font-size:calc(var(--u)*5); color:var(--accent); margin-top:calc(var(--u)*2); text-transform:capitalize; }
+  #tid { font-size:calc(var(--u)*14); font-weight:300; letter-spacing:.02em; line-height:1; }
+  #sek { font-size:calc(var(--u)*5); color:var(--muted); }
+  #datum { font-size:calc(var(--u)*4); color:var(--accent); margin-top:calc(var(--u)*1.5); text-transform:capitalize; }
   .now { text-align:center; }
-  #stad { font-size:calc(var(--u)*4); color:var(--muted); }
-  #ikon { font-size:calc(var(--u)*16); line-height:1.1; }
-  #temp { font-size:calc(var(--u)*14); font-weight:300; line-height:1; }
-  #desc { font-size:calc(var(--u)*4.5); margin-top:calc(var(--u)*1); }
-  #extra { font-size:calc(var(--u)*3.4); color:var(--muted); margin-top:calc(var(--u)*2); }
-  .forecast { grid-column:1 / 3; display:grid; grid-template-columns:repeat(5,1fr); gap:calc(var(--w)*2); }
-  .day { background:var(--card); border-radius:calc(var(--u)*2); padding:calc(var(--u)*2.5) calc(var(--w)*1); text-align:center; }
-  .day .d { font-size:calc(var(--u)*3.4); color:var(--accent); text-transform:capitalize; }
-  .day .i { font-size:calc(var(--u)*7); margin:.calc(var(--u)*5) 0; }
-  .day .t { font-size:calc(var(--u)*3.6); }
+  #stad { font-size:calc(var(--u)*3.2); color:var(--muted); }
+  #ikon { font-size:calc(var(--u)*10); line-height:1.1; }
+  #temp { font-size:calc(var(--u)*10); font-weight:300; line-height:1; }
+  #desc { font-size:calc(var(--u)*3.6); margin-top:calc(var(--u)*.5); }
+  #extra { font-size:calc(var(--u)*2.8); color:var(--muted); margin-top:calc(var(--u)*1.2); }
+  #sol { font-size:calc(var(--u)*2.8); color:var(--accent); margin-top:calc(var(--u)*1); }
+  .forecast { grid-column:1 / 3; display:grid; grid-template-columns:repeat(5,1fr); gap:calc(var(--w)*1.5); }
+  .day { background:var(--card); border-radius:calc(var(--u)*2); padding:calc(var(--u)*1.5) calc(var(--w)*1); text-align:center; }
+  .day .d { font-size:calc(var(--u)*2.8); color:var(--accent); text-transform:capitalize; }
+  .day .i { font-size:calc(var(--u)*5); margin:calc(var(--u)*.3) 0; }
+  .day .t { font-size:calc(var(--u)*3); }
   .day .t span { color:var(--muted); }
-  .day .r { font-size:calc(var(--u)*2.6); color:var(--muted); }
-  #status { position:fixed; right:calc(var(--w)*1.5); bottom:calc(var(--u)*1); font-size:calc(var(--u)*2); color:var(--muted); }
+  .day .r { font-size:calc(var(--u)*2.2); color:var(--muted); }
+  .fraga { grid-column:1 / 3; display:flex; align-items:center; gap:calc(var(--w)*2); }
+  .fraga .rubrik { font-size:calc(var(--u)*2.6); color:var(--accent); white-space:nowrap; }
+  .fraga .text { font-size:calc(var(--u)*3.6); line-height:1.25; }
+  #svar { font-size:calc(var(--u)*3.2); color:var(--ok); margin-top:calc(var(--u)*.6); min-height:calc(var(--u)*4); }
+  #status { position:fixed; right:calc(var(--w)*1.5); bottom:calc(var(--u)*.5); font-size:calc(var(--u)*1.8); color:var(--muted); }
 </style>
 </head>
 <body>
@@ -55,6 +59,13 @@
     <div id="sol"></div>
   </div>
   <div class="forecast" id="prognos"></div>
+  <div class="card fraga">
+    <div class="rubrik">🧩 Dagens fråga</div>
+    <div>
+      <div class="text" id="fraga"></div>
+      <div id="svar"></div>
+    </div>
+  </div>
 </div>
 <div id="status"></div>
 
@@ -97,6 +108,86 @@ function vader(k){ return WMO[k] || ["❔","Okänt"]; }
 
 var pos = null;
 
+// ===== Dagens fråga (för barn, ny varje dag) =====
+var FRAGOR = [
+  ["Hur många ben har en spindel?","8 ben"],
+  ["Hur många ben har en insekt?","6 ben"],
+  ["Vilken färg får man om man blandar blått och gult?","Grönt"],
+  ["Vad kallas en kos bebis?","En kalv"],
+  ["Hur många dagar har en vecka?","7 dagar"],
+  ["Vilket är det största djuret på land?","Elefanten"],
+  ["Vilket är det största djuret i världen?","Blåvalen"],
+  ["Hur många månader har ett år?","12 månader"],
+  ["Vilken planet bor vi på?","Jorden"],
+  ["Vad på himlen lyser på natten och ändrar form?","Månen"],
+  ["Vilket djur säger mu?","Kon"],
+  ["Vad blir isen till när den smälter?","Vatten"],
+  ["Hur många sidor har en triangel?","3 sidor"],
+  ["Hur många hörn har en fyrkant?","4 hörn"],
+  ["Hur mycket är 5 + 7?","12"],
+  ["Hur mycket är 10 − 4?","6"],
+  ["Hur mycket är 3 × 4?","12"],
+  ["Vad är hälften av 20?","10"],
+  ["Vilket stort djur med horn kan man möta i svenska skogen?","Älgen"],
+  ["Vilken färg har en mogen banan?","Gul"],
+  ["Vad behöver en planta för att växa?","Vatten och ljus (och jord)"],
+  ["Vad blir en larv till när den har varit puppa?","En fjäril"],
+  ["Vilket djur bygger dammar av pinnar?","Bävern"],
+  ["Hur många fingrar har du på båda händerna tillsammans?","10 fingrar"],
+  ["Vilken årstid kommer efter vintern?","Våren"],
+  ["Vilken månad firar vi jul?","December"],
+  ["Vad heter Sveriges huvudstad?","Stockholm"],
+  ["Vilket land ligger väster om Sverige?","Norge"],
+  ["Hur många hjul har en cykel?","2 hjul"],
+  ["Vilken är den största planeten i solsystemet?","Jupiter"],
+  ["Vilket djur har svarta och vita ränder?","Zebran"],
+  ["Vad äter en ko?","Gräs och hö"],
+  ["Hur många dagar har februari ett vanligt år?","28 dagar"],
+  ["Vilken färg får man om man blandar rött och vitt?","Rosa"],
+  ["Vad andas fiskar med?","Gälar"],
+  ["Vilket tal är störst: 9 eller 11?","11"],
+  ["Vilket är det snabbaste djuret på land?","Geparden"],
+  ["Hur många tår har du på en fot?","5 tår"],
+  ["Vilket djur har en lång snabel?","Elefanten"],
+  ["Vad heter Sveriges största sjö?","Vänern"],
+  ["Hur mycket är 100 − 1?","99"],
+  ["Vad kallas en grupp stjärnor som bildar en figur?","Stjärnbild"],
+  ["Vilket däggdjur kan flyga?","Fladdermusen"],
+  ["Hur många färger har en regnbåge?","7 färger"],
+  ["Vad kallas en hästs bebis?","Ett föl"],
+  ["Vilket sinne använder du med näsan?","Luktsinnet"],
+  ["Vilka är människans fem sinnen?","Syn, hörsel, lukt, smak och känsel"],
+  ["Är solen en planet eller en stjärna?","En stjärna"],
+  ["Hur många timmar har ett dygn?","24 timmar"],
+  ["Hur många minuter har en timme?","60 minuter"],
+  ["Vilket djur gör honung?","Bin"],
+  ["Vad kallas fåglar som flyger söderut när det blir kallt?","Flyttfåglar"],
+  ["Vilket är Sveriges högsta berg?","Kebnekaise"],
+  ["Kan en pingvin flyga?","Nej, men den kan simma jättebra"],
+  ["Vad kallas det hål en räv bor i?","Ett gryt"],
+  ["Hur mycket är 8 + 9?","17"],
+  ["Hur mycket är 2 × 6?","12"],
+  ["Vilket djur har en pung där ungen bor?","Kängurun"],
+  ["Vilken färg har en tomat när den är mogen?","Röd"],
+  ["Hur många dagar har en månad som mest?","31 dagar"]
+];
+var visaSvarManuellt = false, senasteDag = -1;
+function dagsnummer(n){
+  return Math.floor((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(2026,0,1)) / 86400000);
+}
+function uppdateraFraga(n){
+  var d = dagsnummer(n);
+  if (d !== senasteDag) { senasteDag = d; visaSvarManuellt = false; }
+  var f = FRAGOR[((d % FRAGOR.length) + FRAGOR.length) % FRAGOR.length];
+  document.getElementById("fraga").textContent = f[0];
+  // Svaret visas efter klockan 17 eller när man trycker OK på fjärren
+  var visa = visaSvarManuellt || n.getHours() >= 17;
+  document.getElementById("svar").textContent = visa ? "Svar: " + f[1] : "";
+}
+document.addEventListener("keydown", function(e){
+  if (e.keyCode === 13) { visaSvarManuellt = !visaSvarManuellt; uppdateraFraga(new Date()); }
+});
+
 // ===== Klocka =====
 function veckonr(d){
   var t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
@@ -117,6 +208,7 @@ function julnedrakning(n){
 function tick(){
   var n = new Date();
   document.getElementById("jul").innerHTML = julnedrakning(n);
+  uppdateraFraga(n);
   var p = function(x){ return (x<10?"0":"")+x; };
   document.getElementById("tid").textContent = p(n.getHours())+":"+p(n.getMinutes());
   document.getElementById("sek").textContent = ":"+p(n.getSeconds());
