@@ -40,6 +40,14 @@
   .fraga .text { font-size:calc(var(--u)*3.6); line-height:1.25; }
   #svar { font-size:calc(var(--u)*3.2); color:var(--ok); margin-top:calc(var(--u)*.6); min-height:calc(var(--u)*4); }
   #status { position:fixed; right:calc(var(--w)*1.5); bottom:calc(var(--u)*.5); font-size:calc(var(--u)*1.8); color:var(--muted); }
+  #aggklocka { display:none; position:fixed; inset:0; z-index:10; background:rgba(11,18,32,.97);
+    padding-top:var(--t,0px); flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+  #aggklocka.synlig { display:flex; }
+  #aggklocka.slut { animation:blinka .6s steps(2,start) infinite; }
+  @keyframes blinka { 50% { background:#7a1f1f; } }
+  #ak-rubrik { font-size:calc(var(--u)*5); color:var(--accent); }
+  #ak-tid { font-size:calc(var(--u)*32); font-weight:300; line-height:1.1; }
+  #ak-hint { font-size:calc(var(--u)*3); color:var(--muted); margin-top:calc(var(--u)*2); }
 </style>
 </head>
 <body>
@@ -66,6 +74,11 @@
       <div id="svar"></div>
     </div>
   </div>
+</div>
+<div id="aggklocka">
+  <div id="ak-rubrik">⏲️ Äggklocka</div>
+  <div id="ak-tid">05:00</div>
+  <div id="ak-hint"></div>
 </div>
 <div id="status"></div>
 
@@ -219,6 +232,69 @@ function tick(){
     n.toLocaleDateString("sv-SE",{weekday:"long",day:"numeric",month:"long",year:"numeric"}) + " · vecka " + veckonr(n);
 }
 setInterval(tick,1000); tick();
+
+// ===== Äggklocka (styrs med piltangenterna: ▲ öppnar, ▲▼ väljer tid, OK startar, ◀ avbryter) =====
+var AK = { synlig:false, kor:false, paus:false, slut:false, valdMin:5, kvarMs:0, slutTid:0, pip:null, larmStopp:null };
+var ljud = null;
+function pipp(){
+  try {
+    ljud = ljud || new (window.AudioContext || window.webkitAudioContext)();
+    var o = ljud.createOscillator(), g = ljud.createGain();
+    o.frequency.value = 880; g.gain.value = 0.2;
+    o.connect(g); g.connect(ljud.destination);
+    o.start(); o.stop(ljud.currentTime + 0.25);
+  } catch(e) {}
+}
+function akRita(){
+  var el = document.getElementById("aggklocka");
+  el.className = (AK.synlig ? "synlig" : "") + (AK.slut ? " slut" : "");
+  var ms = AK.kor ? AK.kvarMs : (AK.paus ? AK.kvarMs : AK.valdMin*60000);
+  var sek = Math.ceil(ms/1000), m = Math.floor(sek/60), s2 = sek%60;
+  document.getElementById("ak-tid").textContent = AK.slut ? "Klart!" : (m<10?"0":"")+m+":"+(s2<10?"0":"")+s2;
+  document.getElementById("ak-hint").textContent =
+    AK.slut ? "Tryck OK eller ◀ för att stänga" :
+    AK.kor ? "OK = pausa · ◀ = avbryt" :
+    AK.paus ? "OK = fortsätt · ◀ = avbryt" :
+    "▲ ▼ välj tid · OK = starta · ◀ = stäng";
+}
+function akStang(){
+  AK.synlig = AK.kor = AK.paus = AK.slut = false;
+  clearInterval(AK.pip); clearTimeout(AK.larmStopp);
+  akRita();
+}
+setInterval(function(){
+  if (!AK.kor) return;
+  AK.kvarMs = AK.slutTid - Date.now();
+  if (AK.kvarMs <= 0) {
+    AK.kor = false; AK.slut = true; AK.kvarMs = 0;
+    pipp(); AK.pip = setInterval(pipp, 800);
+    AK.larmStopp = setTimeout(function(){ clearInterval(AK.pip); }, 60000);
+  }
+  akRita();
+}, 250);
+// Returnerar true om tangenten hanterades av äggklockan
+function akTangent(c){
+  if (!AK.synlig) {
+    if (c === 38) { AK.synlig = true; AK.valdMin = 5; akRita(); return true; }
+    return false;
+  }
+  if (AK.slut) { if (c===13 || c===37) { akStang(); } return true; }
+  if (c === 37) { akStang(); return true; }
+  if (c === 13) {
+    if (AK.kor) { AK.kor = false; AK.paus = true; AK.kvarMs = AK.slutTid - Date.now(); }
+    else {
+      if (!AK.paus) AK.kvarMs = AK.valdMin*60000;
+      AK.slutTid = Date.now() + AK.kvarMs; AK.kor = true; AK.paus = false;
+      pipp();
+    }
+  } else if (!AK.kor && !AK.paus && c === 38) AK.valdMin = Math.min(60, AK.valdMin+5);
+  else if (!AK.kor && !AK.paus && c === 40) AK.valdMin = Math.max(5, AK.valdMin-5);
+  akRita();
+  return true;
+}
+window.addEventListener("keydown", function(e){
+  if (akTangent(e.keyCode)) { e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
 
 // ===== Väder (Open-Meteo, ingen nyckel krävs) =====
 function hamtaJson(url){
